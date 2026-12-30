@@ -48,8 +48,11 @@ export default async function SourcesPage() {
                 <td className="p-3 text-right tabular-nums">{s.count}</td>
                 <td className="p-3">
                   {!s.ok ? (
-                    <span className="flex items-center gap-1.5 text-red-700" title={s.error}>
-                      <CircleAlert className="size-4" /> Unreachable
+                    <span className="flex flex-col text-red-700">
+                      <span className="flex items-center gap-1.5">
+                        <CircleAlert className="size-4" /> Unreachable
+                      </span>
+                      {s.error && <span className="pl-5.5 text-xs text-red-700/80">{s.error}</span>}
                     </span>
                   ) : s.count === 0 ? (
                     <span className="flex items-center gap-1.5 text-muted-foreground">

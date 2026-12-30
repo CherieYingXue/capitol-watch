@@ -32,7 +32,7 @@ Media sources:
 
 Optional: with a free `CONGRESS_API_KEY` from [api.congress.gov](https://api.congress.gov/sign-up/), the app also pulls the latest action on every bill and the full list of pending nominations.
 
-Data refreshes every 10 minutes. Each source is fetched on its own, so one source going down never breaks the page.
+Data refreshes every 10 minutes. Each source is fetched on its own, so one source going down never breaks the page. Timeouts, rate limits and server errors are retried twice, and if a Google News search still fails, the same search runs on Bing News instead. The **Sources** page shows the error text for any source that couldn't be reached.
 
 ## Run locally
 

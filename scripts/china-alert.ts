@@ -123,7 +123,7 @@ async function send(subject: string, items: Item[], intro: string) {
 async function main() {
   const digest = await collectDigest();
   const failed = digest.sources.filter((s) => !s.ok);
-  if (failed.length) console.warn(`Unreachable sources: ${failed.map((s) => s.name).join(", ")}`);
+  for (const s of failed) console.warn(`Unreachable source: ${s.name} (${s.error ?? "unknown error"})`);
 
   const alerts = activeChinaAlerts(digest, 7 * 24).filter((i) => CHINA_LEVEL_RANK[i.china.level!] >= CHINA_LEVEL_RANK[MIN_LEVEL]);
   const state = loadState();

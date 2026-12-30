@@ -6,14 +6,37 @@ import type { Category, Chamber, Item } from "../types";
 const USER_AGENT =
   "Mozilla/5.0 (compatible; CapitolWatch/1.0; +https://github.com/) AppleWebKit/537.36 (KHTML, like Gecko)";
 
-export async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
+const RETRY_DELAYS_MS = [1500, 4000];
+
+function isTransient(err: unknown): boolean {
+  const status = (err as { status?: number }).status;
+  if (status == null) return true;
+  return status === 408 || status === 429 || status >= 500;
+}
+
+async function fetchOnce(url: string, timeoutMs: number): Promise<string> {
   const res = await fetch(url, {
     headers: { "User-Agent": USER_AGENT, Accept: "application/rss+xml, application/xml, text/xml, text/html, */*" },
     signal: AbortSignal.timeout(timeoutMs),
     cache: "no-store",
   });
-  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  if (!res.ok) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status });
   return res.text();
+}
+
+/** Fetches a URL, retrying timeouts, network errors, 429s and 5xx responses. */
+export async function fetchText(url: string, timeoutMs = 15000): Promise<string> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await fetchOnce(url, timeoutMs);
+    } catch (err) {
+      if (attempt >= RETRY_DELAYS_MS.length || !isTransient(err)) {
+        const msg = (err as Error).name === "TimeoutError" ? `timed out after ${timeoutMs / 1000}s` : (err as Error).message;
+        throw new Error(`${msg} (after ${attempt + 1} attempt${attempt ? "s" : ""})`);
+      }
+      await new Promise((r) => setTimeout(r, RETRY_DELAYS_MS[attempt]));
+    }
+  }
 }
 
 export const xml = new XMLParser({
@@ -196,7 +219,7 @@ export function parseRss(body: string): RssEntry[] {
       description: text(it.description) || text(it["content:encoded"]),
       pubDate: toIso(text(it.pubDate) || text(it["dc:date"])),
       guid: text(it.guid) || text(it.link),
-      sourceName: text(it.source) || undefined,
+      sourceName: text(it.source) || text(it["News:Source"]) || undefined,
     }));
   }
   const feed = doc?.feed;
